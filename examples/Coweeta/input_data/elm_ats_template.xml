@@ -170,7 +170,7 @@
           <Parameter name="backtrack lag" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.001"/>
-          <Parameter name="nonlinear tolerance" type="double" value="1e-7"/>
+          <Parameter name="nonlinear tolerance" type="double" value="1e-6"/>
           <Parameter name="diverged tolerance" type="double" value="10000000000.0"/>
           <Parameter name="limit iterations" type="int" value="25"/>
           <Parameter name="make one iteration" type="bool" value="true"/>
