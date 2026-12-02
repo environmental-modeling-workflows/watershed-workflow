@@ -9,7 +9,7 @@ Also provides utilities for allocating precipitation between rain and
 snow based on air temperature, and for computing a "typical year" by
 averaging a multi-year time series.
 """
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import logging
 import numpy as np
