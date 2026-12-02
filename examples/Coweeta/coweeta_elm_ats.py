@@ -29,7 +29,7 @@
 #   `examples/coweeta/build_example.sh`); self-contained, no ELM coupling
 # * `coweeta_stage2.xml`, `coweeta_stage3.xml`, `coweeta_stage3b.xml` — ATS input
 #   files for the coupled ELM+ATS runs (stages 2, 3, and 3b), based on
-#   `elm_ats_template.xml`; identical except for which previous stage's checkpoint
+#   `elm_ats_transient-template.xml`; identical except for which previous stage's checkpoint
 #   each restarts ATS pressure from (stage 3b restarts from stage 1a, not stage 2)
 # * `coweeta_subsurface_properties.csv` — soil properties lookup table
 # * `user_nl_elm_stage1c`, `user_nl_elm_stage2`, `user_nl_elm_stage3`,
@@ -197,7 +197,7 @@ refine_A1 = refine_L1**2 / 2
 template_surfdata = toInput('elm_ats_surfdata_template.nc')
 
 # ATS XML template (site-independent ELM-ATS skeleton with MESH_FILENAME placeholders)
-ats_xml_template = toInput('elm_ats_template.xml')
+ats_xml_template = toInput('elm_ats_transient-template.xml')
 
 
 print(f'template_surfdata: {template_surfdata}')
@@ -853,27 +853,16 @@ print('Wrote stage 1c ELM surfdata:', output_filenames['elm_1c_surfdata'])
 # drives the mesh built above with a spatially uniform, constant-in-time precipitation
 # rate until subsurface + surface flow reach steady state.
 # 
-# Unlike Stage 2's coupled XML (spliced from `elm_ats_template.xml`), this one is built
-# from `steadystate-template.xml` -- the same ATS-only template
-# `coweeta_ats.ipynb`'s `write_spinup_steadystate()` uses -- via `ats_input_spec`'s
-# `get_main()`/`populate_basic_properties()` pattern, rather than by pruning ELM-only
-# pieces out of the coupled template. An earlier version of this script built stage
-# 1a's XML by loading `elm_ats_template.xml` and popping ELM-only evaluators
-# (`surface-evaporation`, transpiration, etc.) out of `state/evaluators`; that missed
-# the fact that `elm_ats_template.xml`'s `observations` block *also* references those
-# same evaluators (e.g. an `evaporation [m d^-1]` observable pointing at
-# `surface-evaporation`), so a pruned coupled template still asked State to create
-# evaluators that no longer existed
-# (`Evaluator "surface-evaporation" @ "" cannot be created in State`). Building from
-# `steadystate-template.xml` avoids this whole class of bug, since that template never
-# had ELM-only evaluators or observations to begin with.
+# Unlike Stage 2's coupled XML (spliced from `elm_ats_transient-template.xml`), this one is built
+# from `elm_ats_steadystate-template.xml`, an ATS-only template with no ELM evaluators
+# or observations, via `ats_input_spec`'s `get_main()`/`populate_basic_properties()`
+# pattern. It is `steadystate-template.xml` with the water molar density set to
+# 55508.37 mol/m^3, the value used by the ELM-ATS stages.
 # 
 # Because this run is a precursor to the ELM-coupled stage 2 (which restarts ATS
 # pressure from this run's `checkpoint_final.h5`), the mesh partitioning here must match
 # ELM's domain decomposition -- so `partitioner = 'from exodus file'` is set explicitly
-# below. This is *not* set in `steadystate-template.xml` itself, since ATS-only uses of
-# that template (e.g. `coweeta_ats.ipynb`) don't need to match any external
-# decomposition and should keep using ATS's own default partitioner (Zoltan RCB).
+# below rather than in the template.
 # 
 # - porosity comes from NRCS directly (`add_soil_type`'s `porosity` argument), since
 #   there is no ELM to provide `base_porosity` at runtime here
@@ -883,7 +872,7 @@ print('Wrote stage 1c ELM surfdata:', output_filenames['elm_1c_surfdata'])
 #   `STEADYSTATE_PRECIP_MPS`, that `build_example.sh` substitutes at build time from
 #   `elm_output_data/coweeta_mean_precip_rain_mps.txt` (written by
 #   `coweeta_aorc_elm.ipynb`)
-# - no land cover / canopy physics (steadystate-template.xml has none -- this is a pure
+# - no land cover / canopy physics (the template has none -- this is a pure
 #   subsurface + overland flow problem, no ET)
 # 
 # Output: `coweeta_stage1a.xml`, to be copied into `examples/coweeta/1a_ats_spinup/`.
@@ -898,7 +887,7 @@ print('Wrote stage 1c ELM surfdata:', output_filenames['elm_1c_surfdata'])
 rel_exo_1a = os.path.join('DIN_LOC_CAMPAIGN', f'{mesh_name}.exo')
 rel_h5_1a  = os.path.join('DIN_LOC_CAMPAIGN', f'{mesh_name}.h5')
 
-steadystate_template = toInput('steadystate-template.xml')
+steadystate_template = toInput('elm_ats_steadystate-template.xml')
 
 print('Mesh exo (DIN_LOC_CAMPAIGN placeholder):', rel_exo_1a)
 print('Mesh h5  (DIN_LOC_CAMPAIGN placeholder):', rel_h5_1a)
@@ -918,7 +907,7 @@ print('Mesh h5  (DIN_LOC_CAMPAIGN placeholder):', rel_h5_1a)
 # parameter set anywhere other than inside `mesh->domain` is silently ignored by
 # `ats_mesh_factory.cc`'s `createMesh()`/`Mesh_MSTK::read_plist_()` (which only reads
 # `partitioner` from the specific named mesh sublist passed to the mesh factory, not the
-# outer `mesh` list) -- `elm_ats_template.xml`'s own top-level `mesh->partitioner` was
+# outer `mesh` list) -- `elm_ats_transient-template.xml`'s own top-level `mesh->partitioner` was
 # exactly this bug, silently falling back to ATS's default `metis` partitioner instead of
 # `from exodus file`, producing an ELM/ATS domain-decomposition mismatch. Building
 # `mesh->domain->partitioner` explicitly via `add_domains_elm_ats()` for every stage, and
@@ -1077,13 +1066,13 @@ print(f'Built domains + region + WRM + permeability + porosity entries for '
       f'{len(nrcs)} soil types, plus a uniform surface-precipitation evaluator '
       f'and water-balance observations.')
 
-# Load steadystate-template.xml and splice in the mesh/regions/soil/precip/
+# Load the steady-state template and splice in the mesh/regions/soil/precip/
 # observations built above via the shared helper.
 xml_1a = aio.fromFile(steadystate_template)
 populate_basic_properties_elm_ats(xml_1a, main_xml_1a)
 
 print('Spliced mesh, regions, observations, WRM parameters, permeability, '
-      'base_porosity, and surface-precipitation into steadystate-template.xml.')
+      'base_porosity, and surface-precipitation into elm_ats_steadystate-template.xml.')
 
 # Overwrite the dummy surface-precipitation value with a placeholder token
 # (bypassing type-checked setValue, since 'double' Parameters normally must
@@ -1221,7 +1210,7 @@ writeUserNlElmStage1c(os.path.basename(output_filenames['elm_1c_surfdata']))
 # "typical year" forcing), initialized from the stage 1a ATS checkpoint and a PFT-
 # broadcast ELM restart derived from stage 1c.
 #
-# Builds the coupled ATS input by loading `elm_ats_template.xml` and injecting:
+# Builds the coupled ATS input by loading `elm_ats_transient-template.xml` and injecting:
 # 1. Mesh filename (coweeta_np<NTASKS>.exo / coweeta_np<NTASKS>.h5)
 # 2. Labeled set regions from m3
 # 3. Per-soil-type WRM parameters (van Genuchten alpha/n/Sr, permeability) from NRCS/Rosetta
