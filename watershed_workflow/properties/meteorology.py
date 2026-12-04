@@ -51,7 +51,7 @@ def allocatePrecipitation(precip: xr.DataArray, air_temp: xr.DataArray,
         Snow precipitation (when temp < transition_temperature).
 
     """
-    is_airtemp_K = bool((air_temp > 100).all())
+    is_airtemp_K = bool(air_temp.min(skipna=True) > 100)
     if transition_temperature is None:
         transition_temperature = 273.15 if is_airtemp_K else 0.
     else:
