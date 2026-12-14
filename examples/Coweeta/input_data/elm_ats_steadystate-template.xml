@@ -94,8 +94,8 @@
         <Parameter name="timestep controller type" type="string" value="smarter"/>
         <ParameterList name="nka_bt_ats parameters">
           <Parameter name="nka lag iterations" type="int" value="2"/>
-          <Parameter name="max backtrack steps" type="int" value="5"/>
-          <Parameter name="backtrack lag" type="int" value="0"/>
+          <Parameter name="backtrack max steps" type="int" value="5"/>
+          <Parameter name="backtrack lag iterations" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.0001"/>
           <Parameter name="nonlinear tolerance" type="double" value="0.00001"/>
@@ -150,9 +150,6 @@
       <Parameter name="source term" type="bool" value="true"/>
       <Parameter name="source key" type="string" value="surface-precipitation"/>
       <Parameter name="water source in meters" type="bool" value="true"/>
-      <ParameterList name="verbose object">
-        <Parameter name="verbosity level" type="string" value="medium"/>
-      </ParameterList>
 
       <ParameterList name="diffusion">
         <Parameter name="discretization primary" type="string" value="fv: default"/>

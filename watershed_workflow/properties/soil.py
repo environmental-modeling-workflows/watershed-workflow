@@ -48,6 +48,7 @@ __all__ = [
     'convertRosettaToATS',
     'cluster',
     'computeVGAlphaFromPermeability',
+    'computeVanGenuchtenSmoothing',
     'getDefaultBedrockProperties',
     'mangleGLHYMPSProperties',
     'dropDuplicates',
@@ -413,6 +414,81 @@ def computeVGAlphaFromPermeability(perm: np.ndarray, poro: np.ndarray) -> np.nda
     alpha_per_cm = np.sqrt(K_cm_per_d / 4.65e4 / poro)
     alpha_per_Pa = alpha_per_cm * 100 / 998. / 9.8
     return alpha_per_Pa
+
+
+def computeVanGenuchtenSmoothing(df: pd.DataFrame,
+                                 kr_smoothing_width: float = 0.01,
+                                 saturation_smoothing_alpha_pc: float = 0.1) -> pd.DataFrame:
+    """Add ATS smoothing parameters for van Genuchten-Mualem curves near saturation.
+
+    ATS's van Genuchten WRM can replace the curves near saturation with cubic
+    splines.  This sets those parameters to well-behaved defaults:
+
+    * ``smoothing interval width [saturation]`` -- relative permeability is
+      splined over saturation in [1 - width, 1], for every soil.
+    * ``saturation smoothing interval [Pa]`` -- saturation is splined over
+      capillary pressure in [0, saturation_smoothing_alpha_pc / alpha], for
+      soils with n < 2, and 0 (no smoothing) otherwise.
+
+    Notes
+    -----
+    With m = 1 - 1/n, Se the effective saturation, and pc the capillary
+    pressure, near saturation (pc -> 0, eps = 1 - Se):
+
+    * Se(pc) ~ 1 - m (alpha pc)^n, so dS/dpc ~ pc^(n-1) -> 0 for all n > 1,
+      but d2S/dpc2 ~ pc^(n-2) is infinite for n < 2.
+    * kr(Se) ~ 1 - 2 (eps/m)^m, so dkr/dS ~ eps^(m-1) is infinite at S = 1
+      for every n, since m < 1.
+    * ATS's primary variable is pressure, so the Jacobian needs
+      dkr/dpc = dkr/dS * dS/dpc ~ pc^(-1) * pc^(n-1) = pc^(n-2).  This is
+      infinite for n < 2, has a kink at n = 2, and is smooth for n > 2.  This
+      is the threshold between "good" and "bad" van Genuchten parameters.
+
+    Relative permeability is smoothed for all n, not just n < 2: ATS
+    evaluates dkr/dS and dS/dpc separately and multiplies them, so near
+    saturation it multiplies a huge number by a tiny one even when n > 2, and
+    returns dkr/dS = 0 once it is within round-off of saturation.  Smoothing
+    in saturation removes the singular factor.  For large n this barely
+    changes kr (by about 0.03 at n = 3 with a 1% width).
+
+    A width of 1% in saturation corresponds to alpha * pc of about 0.1 for
+    1.2 < n < 1.6, the range where the singularity is strongest, so a
+    constant width in saturation is nearly equivalent to a constant width in
+    scaled pressure there.  For small n the spline replaces vG-Mualem's
+    near-vertical drop in kr just below saturation with a shoulder of width
+    about 0.1 / alpha, acting much like an air-entry pressure.
+
+    Saturation itself is only non-smooth (infinite second derivative) for
+    n < 2, which makes the storage Jacobian non-Lipschitz at the water table
+    and degrades Newton convergence there.  The smoothing interval is a
+    pressure, so it scales with 1 / alpha, using the same scaled width as the
+    relative permeability smoothing.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+      Soil properties, with columns ``van Genuchten alpha [Pa^-1]`` and
+      ``van Genuchten n [-]``.
+    kr_smoothing_width : float, optional
+      Width of the relative permeability smoothing interval, in saturation.
+    saturation_smoothing_alpha_pc : float, optional
+      Width of the saturation smoothing interval, in units of 1 / alpha.
+
+    Returns
+    -------
+    pd.DataFrame
+      Copy of df with columns ``smoothing interval width [saturation]`` and
+      ``saturation smoothing interval [Pa]`` added.
+
+    """
+    df = df.copy()
+    alpha = df['van Genuchten alpha [Pa^-1]']
+    n = df['van Genuchten n [-]']
+    df['smoothing interval width [saturation]'] = kr_smoothing_width
+    df['saturation smoothing interval [Pa]'] = np.where(n < 2.0,
+                                                        saturation_smoothing_alpha_pc / alpha,
+                                                        0.0)
+    return df
 
 
 # make a bedrock dataframe
