@@ -166,8 +166,8 @@
         <Parameter name="timestep controller type" type="string" value="smarter"/>
         <ParameterList name="nka_bt_ats parameters" type="ParameterList">
           <Parameter name="nka lag iterations" type="int" value="2"/>
-          <Parameter name="max backtrack steps" type="int" value="5"/>
-          <Parameter name="backtrack lag" type="int" value="0"/>
+          <Parameter name="backtrack max steps" type="int" value="5"/>
+          <Parameter name="backtrack lag iterations" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.001"/>
           <Parameter name="nonlinear tolerance" type="double" value="1e-8"/>
@@ -255,9 +255,14 @@
       </ParameterList>
 
       <ParameterList name="boundary conditions" type="ParameterList">
-        <ParameterList name="critical depth" type="ParameterList">
-          <ParameterList name="outlet" type="ParameterList">
+        <ParameterList name="seepage face head" type="ParameterList">
+          <ParameterList name="surface" type="ParameterList">
             <Parameter name="regions" type="Array(string)" value="{surface domain outlet}"/>
+            <ParameterList name="boundary head" type="ParameterList">
+              <ParameterList name="function-constant" type="ParameterList">
+                <Parameter name="value" type="double" value="0.0"/>
+              </ParameterList>
+            </ParameterList>
           </ParameterList>
         </ParameterList>
       </ParameterList>
@@ -440,16 +445,10 @@
       <ParameterList name="saturation_liquid" type="ParameterList">
         <Parameter name="model parameters" type="string" value="WRM parameters"/>
         <Parameter name="evaluator type" type="string" value="water retention model"/>
-        <ParameterList name="verbose object" type="ParameterList">
-          <Parameter name="verbosity level" type="string" value="low"/>
-        </ParameterList>
       </ParameterList>
       <ParameterList name="saturation_gas" type="ParameterList">
         <Parameter name="model parameters" type="string" value="WRM parameters"/>
         <Parameter name="evaluator type" type="string" value="water retention model"/>
-        <ParameterList name="verbose object" type="ParameterList">
-          <Parameter name="verbosity level" type="string" value="low"/>
-        </ParameterList>
       </ParameterList>      
 
       <ParameterList name="porosity" type="ParameterList">

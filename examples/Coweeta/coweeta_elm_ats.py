@@ -77,6 +77,7 @@ import watershed_workflow.plot
 import watershed_workflow.mesh
 import watershed_workflow.crs
 import watershed_workflow.properties.land_cover
+import watershed_workflow.properties.soil
 import watershed_workflow.hydro
 import watershed_workflow.io
 import watershed_workflow.io.elm
@@ -965,10 +966,10 @@ def build_main_elm_ats(mesh_file, porosity_from_ats):
     # is named "material ID {label}" and is what the WRM/permeability/porosity
     # evaluators built alongside it reference -- independent of any region
     # names a template being spliced into might otherwise define.
-    for ats_id in nrcs.index:
-        props = nrcs.loc[ats_id]
+    soil_props = watershed_workflow.properties.soil.computeVanGenuchtenSmoothing(nrcs)
+    for ats_id in soil_props.index:
+        props = soil_props.loc[ats_id]
         region_name = f'soil type {ats_id}'
-        smoothing = 0.01 if props['van Genuchten n [-]'] < 1.5 else 0.0
 
         ats_input_spec.public.add_soil_type(
             main_list, region_name, label=ats_id, filename=mesh_file,
@@ -977,7 +978,8 @@ def build_main_elm_ats(mesh_file, porosity_from_ats):
             van_genuchten_alpha=float(props['van Genuchten alpha [Pa^-1]']),
             van_genuchten_n=float(props['van Genuchten n [-]']),
             residual_sat=float(props['residual saturation [-]']),
-            smoothing_interval=float(smoothing),
+            smoothing_interval=float(props['smoothing interval width [saturation]']),
+            saturation_smoothing_interval=float(props['saturation smoothing interval [Pa]']),
         )
 
     # Single flux-out-of-domain observation at the real outlet region (built

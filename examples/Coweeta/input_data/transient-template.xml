@@ -138,8 +138,8 @@
         <Parameter name="timestep controller type" type="string" value="smarter"/>
         <ParameterList name="nka_bt_ats parameters" type="ParameterList">
           <Parameter name="nka lag iterations" type="int" value="2"/>
-          <Parameter name="max backtrack steps" type="int" value="5"/>
-          <Parameter name="backtrack lag" type="int" value="0"/>
+          <Parameter name="backtrack max steps" type="int" value="5"/>
+          <Parameter name="backtrack lag iterations" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.0001"/>
           <Parameter name="nonlinear tolerance" type="double" value="0.000001"/>
@@ -187,8 +187,8 @@
         <Parameter name="timestep controller type" type="string" value="smarter"/>
         <ParameterList name="nka_bt_ats parameters" type="ParameterList">
           <Parameter name="nka lag iterations" type="int" value="2"/>
-          <Parameter name="max backtrack steps" type="int" value="5"/>
-          <Parameter name="backtrack lag" type="int" value="0"/>
+          <Parameter name="backtrack max steps" type="int" value="5"/>
+          <Parameter name="backtrack lag iterations" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.0001"/>
           <Parameter name="nonlinear tolerance" type="double" value="0.000001"/>
@@ -236,8 +236,8 @@
         <Parameter name="timestep controller type" type="string" value="smarter"/>
         <ParameterList name="nka_bt_ats parameters" type="ParameterList">
           <Parameter name="nka lag iterations" type="int" value="2"/>
-          <Parameter name="max backtrack steps" type="int" value="5"/>
-          <Parameter name="backtrack lag" type="int" value="0"/>
+          <Parameter name="backtrack max steps" type="int" value="5"/>
+          <Parameter name="backtrack lag iterations" type="int" value="0"/>
           <Parameter name="backtrack factor" type="double" value="0.5"/>
           <Parameter name="backtrack tolerance" type="double" value="0.0001"/>
           <Parameter name="nonlinear tolerance" type="double" value="0.000001"/>
